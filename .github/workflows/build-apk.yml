@@ -1,7 +1,9 @@
 name: Build Dev APK
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - dev
 
 jobs:
   build:
@@ -16,6 +18,23 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Fix missing ic_close drawable in dev
+        run: |
+          if [ ! -f android/app/src/main/res/drawable/ic_close.xml ]; then
+            mkdir -p android/app/src/main/res/drawable
+            cat << 'EOF' > android/app/src/main/res/drawable/ic_close.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFFFF"
+                  android:pathData="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z"/>
+          </vector>
+          EOF
+          fi
+
       - name: Build APK
         run: |
           cd android/app
@@ -26,4 +45,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: peanuts-native-dev-apk
-          path: android/app/out/*.apk
+          path: |
+            android/app/out/*.apk
+            android/app/build/outputs/apk/**/*.apk
